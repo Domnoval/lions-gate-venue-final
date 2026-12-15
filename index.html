@@ -1133,7 +1133,8 @@ if(dnHandle&&dnCont){
   obs.observe(roomSection);
 })();
 
-/* -- CONTACT FORM -- Netlify AJAX submit with visible success/error -- */
+/* -- CONTACT FORM -- posts to /api/contact (Vercel); falls back to Netlify Forms
+   while the site is still served by Netlify. Visible success/error. -- */
 (function(){
   var form = document.getElementById('contact-form');
   var statusEl = document.getElementById('form-status');
@@ -1172,10 +1173,21 @@ if(dnHandle&&dnCont){
     statusEl.className='form-status';
     statusEl.textContent='Sending...';
     if(btn) btn.setAttribute('disabled','disabled');
-    fetch('/', {
+    function netlifyFallback(){
+      return fetch('/', {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body: encode(data)
+      });
+    }
+    fetch('/api/contact', {
       method:'POST',
-      headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body: encode(data)
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    }).then(function(r){
+      /* No /api on Netlify: 404/405 means use Netlify Forms instead. */
+      if(r && (r.status===404 || r.status===405)) return netlifyFallback();
+      return r;
     }).then(function(r){ done(!!r && r.ok); },
             function(){ done(false); });
   });
