@@ -47,7 +47,7 @@ export default async function handler(req, res) {
   if (RESEND_API_KEY && INQUIRY_TO) {
     try {
       const text = Object.entries(entry).map(([k, v]) => `${k}: ${v || '-'}`).join('\n');
-      await fetch('https://api.resend.com/emails', {
+      const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -58,6 +58,9 @@ export default async function handler(req, res) {
           text,
         }),
       });
+      if (!r.ok) {
+        console.error('inquiry email failed (inquiry was still saved)', r.status, await r.text().catch(() => ''));
+      }
     } catch (err) {
       console.error('inquiry email failed (inquiry was still saved)', err);
     }
